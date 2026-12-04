@@ -47,6 +47,12 @@ execute_process(
 
 include_directories(source)
 
+if (NINTENDO_SWITCH2)
+  # Switch 2 (libounce, NINTENDO_SWITCH2 from its toolchain file); switch2vars.sh
+  # has __SWITCH2__ in CPPFLAGS, which CMake does not read
+  add_compile_definitions(__SWITCH2__)
+endif()
+
 add_subdirectory(libyaml)
 add_subdirectory(zlib)
 add_subdirectory(minizip)

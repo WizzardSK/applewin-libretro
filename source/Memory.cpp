@@ -66,7 +66,9 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #define ALIGNED_FREE(ptr) VirtualFree(ptr, 0, MEM_RELEASE)
 #else
 #include <unistd.h>
+#ifndef __SWITCH2__
 #include <sys/mman.h>
+#endif
 // use plain "new" in gcc (where debugging needs are less important)
 #define ALIGNED_ALLOC(size) new BYTE[size]
 #define ALIGNED_FREE(ptr) delete [] ptr
@@ -1862,6 +1864,8 @@ static void FreeMemImage()
 	{
 		ALIGNED_FREE(memimage);
 	}
+#elif defined(__SWITCH2__)
+	ALIGNED_FREE(memimage);
 #else
 	if (g_hMemTempFile)
 	{
@@ -1949,6 +1953,9 @@ static LPBYTE AllocMemImage()
 	}
 
 	return baseAddr;
+#elif defined(__SWITCH2__)
+	// Switch 2 (libounce): no mmap, so no mirrored pages
+	return ALIGNED_ALLOC(_6502_MEM_LEN);
 #else
 	g_hMemTempFile = tmpfile();
 	if (g_hMemTempFile)
