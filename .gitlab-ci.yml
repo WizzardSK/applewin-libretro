@@ -49,6 +49,10 @@ include:
   - project: "libretro-infrastructure/ci-templates"
     file: "/webos-cmake.yml"
 
+  # Nintendo Switch 2
+  - project: "libretro-infrastructure/ci-templates"
+    file: "/libounce-cmake.yml"
+
 # Stages for building
 stages:
   - build-prepare
@@ -229,6 +233,14 @@ libretro-build-tvos-arm64:
 libretro-build-webos-armv7a:
   extends:
     - .libretro-webos-armv7a-cmake
+    - .core-defs
+  variables:
+    EXTRA_PATH: source/frontends/libretro
+
+# Nintendo Switch 2
+libretro-build-libounce-aarch64:
+  extends:
+    - .libretro-libounce-cmake-aarch64
     - .core-defs
   variables:
     EXTRA_PATH: source/frontends/libretro

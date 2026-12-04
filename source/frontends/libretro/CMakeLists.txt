@@ -69,4 +69,10 @@ endif()
 # just call it "applewin_libretro.so" as per libretro standard
 set_target_properties(applewin_libretro PROPERTIES PREFIX "")
 
+if (NINTENDO_SWITCH2)
+  # Switch 2 (libounce): the buildbot makes applewin_libretro_libounce.nro of this
+  set_target_properties(applewin_libretro PROPERTIES
+    OUTPUT_NAME "applewin_libretro${LIBRETRO_SUFFIX}" SUFFIX ".elf")
+endif()
+
 configure_file(info/applewin_libretro.info applewin_libretro.info COPYONLY)
