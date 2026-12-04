@@ -1,0 +1,46 @@
+# Runs the buildbot's Switch 2 job (libounce-cmake.yml) in its public image.
+name: switch 2
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci-switch2]
+
+jobs:
+  libounce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build
+        run: |
+          docker run --rm --user root -v "$PWD":/src -w /src reallibretroretroarch/libretro-build-libounce-devkitpro bash -c '
+            git config --global --add safe.directory "*"
+            source $DEVKITPRO/switch2vars.sh
+            export CFLAGS="$CFLAGS -DHAVE_LIBOUNCE=1" CXXFLAGS="$CXXFLAGS -DHAVE_LIBOUNCE=1"
+            cmake -DBUILD_LIBRETRO=ON -DENABLE_NETWORKING=OFF -G Ninja . -Bbuild/libounce -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/libounce/cmake/Switch2.cmake -DOUNCE_SHARED=ON -DSWITCH2=ON -DLIBRETRO_SUFFIX=_libounce > cfg.log 2>&1 || { tail -40 cfg.log; exit 1; }
+            ninja -C build/libounce -k 0 applewin_libretro > make.log 2>&1; rc=$?
+            tail -1 make.log | cut -c1-200; grep -c "^FAILED" make.log
+            grep -E "error:" make.log | sed "s|/src/||" | sort | uniq -c | sort -rn | cut -c1-230 | head -120
+            grep -E "undefined reference" make.log | sed "s/.*undefined reference to //" | sort | uniq -c | sort -rn | head -60
+            [ $rc = 0 ] || exit $rc
+            T=$DEVKITPRO/devkitA64/bin/aarch64-none-elf; E=build/libounce/source/frontends/libretro/applewin_libretro_libounce.elf; ls -la $E
+            $T-readelf -dW $E | grep NEEDED
+            echo "retro_* exported:"; $T-nm -D --defined-only $E | grep -c " T retro_"
+            for l in $(find $DEVKITPRO/libounce $DEVKITPRO/portlibs/switch2 -name "libounce.so*" -o -name "libstdc++.so*"); do $T-nm -D --defined-only $l 2>/dev/null; done | sed "s/.* //;s/@.*//" | sort -u > have.txt
+            echo "MISSING-BEGIN"; $T-nm -D --undefined-only $E | grep " U " | sed "s/.* //;s/@.*//" | sort -u | comm -23 - have.txt | tee missing.txt; echo "MISSING-END"
+            [ ! -s missing.txt ] || exit 1
+            $DEVKITPRO/tools/bin/elf2nro $E applewin_libretro_libounce.nro && ls -la *.nro'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs
+          path: |
+            cfg.log
+            make.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: applewin_libretro_libounce
+          path: applewin_libretro_libounce.nro
