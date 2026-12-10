@@ -2,7 +2,6 @@ name: build
 
 on:
   push:
-    branches: [master]
   pull_request:
     branches: [master]
 
@@ -32,6 +31,11 @@ jobs:
           cmake -DBUILD_LIBRETRO=ON -DSTATIC_LINKING=ON -B build-static
           cmake --build build-static
           ldd build-static/source/frontends/libretro/applewin_libretro.so
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: applewin_libretro-linux
+          path: build-static/source/frontends/libretro/applewin_libretro.so
 
   MSYS2:
     runs-on: windows-latest
